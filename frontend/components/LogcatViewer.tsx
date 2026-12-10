@@ -98,7 +98,7 @@ export default function LogcatViewer({ serial }: { serial: string }) {
       title="Logcat"
       right={
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Badge color={running ? "#37c6a2" : "#8b93a7"}>{running ? "streaming" : "stopped"}</Badge>
+          <Badge color={running ? "green" : undefined}>{running ? "streaming" : "stopped"}</Badge>
           <Badge>{lines.length} lines</Badge>
           {running ? (
             <Button variant="danger" onClick={stop}>
@@ -135,7 +135,8 @@ export default function LogcatViewer({ serial }: { serial: string }) {
           <select
             value={level}
             onChange={(event) => setLevel(event.target.value)}
-            style={{ background: "#0e1320", border: "1px solid var(--border)", borderRadius: 8, padding: "6px 10px" }}
+            aria-label="Minimum log level"
+            style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "10px 12px", minHeight: 44, color: "var(--text)" }}
           >
             {LEVELS.map((value) => (
               <option key={value} value={value}>
@@ -149,10 +150,10 @@ export default function LogcatViewer({ serial }: { serial: string }) {
 
       <pre
         style={{
-          background: "#070a11",
+          background: "var(--bg)",
           border: "1px solid var(--border)",
-          borderRadius: 8,
-          padding: 10,
+          borderRadius: "var(--radius)",
+          padding: 12,
           height: "calc(100vh - 340px)",
           overflow: "auto",
           margin: 0,
@@ -164,14 +165,14 @@ export default function LogcatViewer({ serial }: { serial: string }) {
           const levelChar = lineLevel(line);
           const color =
             levelChar === "E" || levelChar === "F"
-              ? "#ff8d99"
+              ? "var(--danger)"
               : levelChar === "W"
-                ? "#f5c66b"
+                ? "var(--warn)"
                 : levelChar === "I"
-                  ? "#9fb5ff"
+                  ? "var(--accent)"
                   : levelChar === "D"
-                    ? "#8fd8c4"
-                    : "#aeb6c8";
+                    ? "var(--accent-2)"
+                    : "var(--muted)";
           return (
             <div key={index} style={{ color }}>
               {line}

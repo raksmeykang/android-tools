@@ -9,13 +9,15 @@ import {
   FileListing,
   formatBytes,
 } from "@/lib/api";
-import { Button, Card, Empty, ErrorBox, Field } from "@/lib/ui";
+import { Button, Card, ConfirmDialog, Empty, ErrorBox, Field, PromptDialog } from "@/lib/ui";
 
 export default function FileExplorer({ serial }: { serial: string }) {
   const [path, setPath] = useState("/sdcard");
   const [listing, setListing] = useState<FileListing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mkdirOpen, setMkdirOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<FileEntry | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(
@@ -56,10 +58,10 @@ export default function FileExplorer({ serial }: { serial: string }) {
     }
   }
 
-  async function mkdir() {
-    const name = window.prompt("New directory name");
-    if (!name) return;
-    const target = `${path.replace(/\/$/, "")}/${name}`;
+  async function mkdir(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const target = `${path.replace(/\/$/, "")}/${trimmed}`;
     setError(null);
     try {
       await api(`/api/files/mkdir?path=${encodeURIComponent(target)}&serial=${encodeURIComponent(serial)}`, {
@@ -71,8 +73,7 @@ export default function FileExplorer({ serial }: { serial: string }) {
     }
   }
 
-  async function remove(entry: FileEntry) {
-    const phrase = window.prompt(`Type DELETE to permanently remove ${entry.name}`);
+  async function remove(entry: FileEntry, phrase: string) {
     if (phrase !== "DELETE") return;
     setError(null);
     try {
@@ -106,7 +107,7 @@ export default function FileExplorer({ serial }: { serial: string }) {
               event.target.value = "";
             }}
           />
-          <Button onClick={mkdir} disabled={!serial}>
+          <Button onClick={() => setMkdirOpen(true)} disabled={!serial}>
             New folder
           </Button>
           <Button variant="ghost" onClick={() => void load(path)} disabled={!serial}>
@@ -161,7 +162,7 @@ export default function FileExplorer({ serial }: { serial: string }) {
           <tbody>
             {listing?.entries.map((entry) => (
               <tr key={entry.path} style={{ borderTop: "1px solid var(--border)" }}>
-                <td style={{ padding: "5px 4px" }}>
+                <td style={{ padding: "8px 6px" }}>
                   <button
                     onClick={() => (entry.type === "dir" ? void load(entry.path) : undefined)}
                     style={{
@@ -169,21 +170,26 @@ export default function FileExplorer({ serial }: { serial: string }) {
                       border: "none",
                       color: entry.type === "dir" ? "var(--accent)" : "var(--text)",
                       cursor: entry.type === "dir" ? "pointer" : "default",
-                      padding: 0,
+                      padding: "8px 0",
+                      minHeight: 44,
+                      fontSize: 13,
                     }}
                   >
-                    {entry.type === "dir" ? "📁" : entry.type === "link" ? "🔗" : "📄"} {entry.name}
+                    <span style={{ color: "var(--muted)", fontSize: 11, marginRight: 8 }}>
+                      {entry.type === "dir" ? "DIR" : entry.type === "link" ? "LINK" : "FILE"}
+                    </span>
+                    {entry.name}
                   </button>
                   {entry.linkTarget && (
-                    <span style={{ color: "var(--muted)", fontSize: 11 }}> → {entry.linkTarget}</span>
+                    <span style={{ color: "var(--muted)", fontSize: 12 }}> → {entry.linkTarget}</span>
                   )}
                 </td>
-                <td style={{ padding: "5px 4px", color: "var(--muted)" }}>
+                <td style={{ padding: "8px 6px", color: "var(--muted)" }}>
                   {entry.type === "dir" ? "-" : formatBytes(entry.size)}
                 </td>
-                <td style={{ padding: "5px 4px", fontFamily: "var(--mono)", fontSize: 11 }}>{entry.permissions}</td>
-                <td style={{ padding: "5px 4px", color: "var(--muted)", fontSize: 12 }}>{entry.modified}</td>
-                <td style={{ padding: "5px 4px", textAlign: "right", whiteSpace: "nowrap" }}>
+                <td style={{ padding: "8px 6px", fontFamily: "var(--mono)", fontSize: 12 }}>{entry.permissions}</td>
+                <td style={{ padding: "8px 6px", color: "var(--muted)", fontSize: 12 }}>{entry.modified}</td>
+                <td style={{ padding: "8px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
                   {entry.type !== "dir" && (
                     <Button
                       variant="ghost"
@@ -197,11 +203,11 @@ export default function FileExplorer({ serial }: { serial: string }) {
                         )
                       }
                     >
-                      ⬇
+                      Download
                     </Button>
                   )}
-                  <Button variant="danger" title="Delete" onClick={() => void remove(entry)}>
-                    ✕
+                  <Button variant="danger" title="Delete" onClick={() => setDeleteTarget(entry)}>
+                    Delete
                   </Button>
                 </td>
               </tr>
@@ -213,6 +219,33 @@ export default function FileExplorer({ serial }: { serial: string }) {
         )}
         {loading && <Empty>loading...</Empty>}
       </div>
+      {mkdirOpen && (
+        <PromptDialog
+          title="New folder"
+          body={`Create folder inside ${path}`}
+          placeholder="Folder name"
+          confirmLabel="Create"
+          onCancel={() => setMkdirOpen(false)}
+          onConfirm={(name) => {
+            setMkdirOpen(false);
+            void mkdir(name);
+          }}
+        />
+      )}
+      {deleteTarget && (
+        <PromptDialog
+          title={`Delete ${deleteTarget.name}?`}
+          body="Type DELETE to permanently remove this item."
+          placeholder="Type DELETE to confirm"
+          confirmLabel="Delete"
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={(phrase) => {
+            const target = deleteTarget;
+            setDeleteTarget(null);
+            if (target) void remove(target, phrase);
+          }}
+        />
+      )}
     </Card>
   );
 }

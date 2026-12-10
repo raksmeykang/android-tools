@@ -81,12 +81,15 @@ export default function DeviceBar({
         <select
           value={serial}
           onChange={(event) => onSerial(event.target.value)}
+          aria-label="Select device"
           style={{
-            background: "#0e1320",
+            background: "var(--bg)",
             border: "1px solid var(--border)",
-            borderRadius: 8,
-            padding: "7px 10px",
+            borderRadius: "var(--radius)",
+            padding: "10px 12px",
+            minHeight: 44,
             minWidth: 260,
+            color: "var(--text)",
           }}
         >
           <option value="">Select a device...</option>
@@ -99,7 +102,7 @@ export default function DeviceBar({
         {devices.map((device) => (
           <Badge
             key={device.serial}
-            color={device.state === "device" ? "#37c6a2" : device.state === "unauthorized" ? "#f5b544" : "#ff5d6c"}
+            color={device.state === "device" ? "green" : device.state === "unauthorized" ? "yellow" : "red"}
           >
             {device.serial}: {device.state}
             {device.connection === "network" ? " (wifi)" : ""}

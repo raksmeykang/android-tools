@@ -61,14 +61,33 @@ export default function Home() {
   }, [refresh]);
 
   return (
-    <main style={{ maxWidth: 1400, margin: "0 auto", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h1 style={{ fontSize: 20, margin: 0 }}>
-          <span style={{ color: "var(--accent-2)" }}>⬡</span> Android Tools
+    <>
+      <style>{`
+        /* Hallmark · shell tabs · keyboard accessible */
+        .atools-shell { max-width: 1400px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+        .atools-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+        .atools-title { font-size: 20px; margin: 0; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+        .atools-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; flex-shrink: 0; }
+        .atools-subtitle { color: var(--muted); font-size: 12px; }
+        .atools-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        .atools-tab { min-height: 44px; padding: 10px 16px; border-radius: var(--radius); border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 14px; }
+        .atools-tab:hover { color: var(--text); background: var(--panel); border-color: var(--border); }
+        .atools-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .atools-tab[aria-selected="true"] { color: var(--text); background: var(--panel); border-color: var(--text); }
+        @media (max-width: 768px) {
+          .atools-shell { padding: 12px; }
+          .atools-tabs { overflow-x: auto; flex-wrap: nowrap; }
+          .atools-tab { flex-shrink: 0; }
+        }
+      `}</style>
+    <main className="atools-shell">
+      <header className="atools-header">
+        <h1 className="atools-title">
+          <span className="atools-mark" aria-hidden="true">A</span> Android Tools
         </h1>
-        <span style={{ color: "var(--muted)", fontSize: 12 }}>adb / fastboot control panel</span>
+        <span className="atools-subtitle">adb / fastboot control panel</span>
         <div style={{ flex: 1 }} />
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--muted)" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--muted)" }}>
           API token
           <input
             type="password"
@@ -79,11 +98,13 @@ export default function Home() {
               setToken(event.target.value);
             }}
             style={{
-              background: "#0e1320",
+              background: "var(--bg)",
               border: "1px solid var(--border)",
-              borderRadius: 8,
-              padding: "5px 10px",
+              borderRadius: "var(--radius)",
+              padding: "10px 12px",
+              minHeight: 44,
               width: 200,
+              color: "var(--text)",
             }}
           />
         </label>
@@ -98,20 +119,21 @@ export default function Home() {
 
       <DeviceBar devices={devices} serial={serial} onSerial={setSerial} refresh={() => void refresh()} />
 
-      <nav style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+      <nav className="atools-tabs" role="tablist" aria-label="Tool sections">
         {TABS.map((entry) => (
           <button
             key={entry.id}
+            role="tab"
+            aria-selected={tab === entry.id}
             onClick={() => setTab(entry.id)}
-            style={{
-              padding: "7px 14px",
-              borderRadius: 8,
-              border: "1px solid",
-              borderColor: tab === entry.id ? "#3d55ad" : "transparent",
-              background: tab === entry.id ? "#2b3f86" : "transparent",
-              color: tab === entry.id ? "#fff" : "var(--muted)",
-              cursor: "pointer",
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                const idx = TABS.findIndex((t) => t.id === tab);
+                const next = e.key === "ArrowRight" ? (idx + 1) % TABS.length : (idx - 1 + TABS.length) % TABS.length;
+                setTab(TABS[next].id);
+              }
             }}
+            className="atools-tab"
           >
             {entry.label}
           </button>
@@ -128,5 +150,6 @@ export default function Home() {
         {tab === "system" && <SystemPanel key={`system-${serial}`} serial={serial} />}
       </div>
     </main>
+    </>
   );
 }

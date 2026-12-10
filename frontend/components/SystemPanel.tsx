@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiBase, DeviceInfo, errorText, getToken } from "@/lib/api";
-import { Badge, Button, Card, Empty, ErrorBox, Field, KV } from "@/lib/ui";
+import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, KV, PromptDialog } from "@/lib/ui";
 
 type Tools = {
   adb: string | null;
@@ -43,6 +43,10 @@ export default function SystemPanel({ serial }: { serial: string }) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [partition, setPartition] = useState("boot");
+  const [pendingReboot, setPendingReboot] = useState<"recovery" | "bootloader" | null>(null);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [rootOpen, setRootOpen] = useState(false);
+  const [flashFile, setFlashFile] = useState<File | null>(null);
   const flashInput = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
@@ -86,7 +90,10 @@ export default function SystemPanel({ serial }: { serial: string }) {
   }
 
   function reboot(mode: "system" | "recovery" | "bootloader") {
-    if (mode !== "system" && !window.confirm(`Reboot ${mode}?`)) return;
+    if (mode !== "system") {
+      setPendingReboot(mode);
+      return;
+    }
     void run(() =>
       api(`/api/devices/${encodeURIComponent(serial)}/reboot`, {
         method: "POST",
@@ -122,7 +129,7 @@ export default function SystemPanel({ serial }: { serial: string }) {
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 12 }}>
       <ErrorBox error={error} onClose={() => setError(null)} />
       {message && (
-        <pre style={{ gridColumn: "1 / -1", background: "#0e1320", padding: 10, borderRadius: 8, overflow: "auto" }}>
+        <pre style={{ gridColumn: "1 / -1", background: "var(--panel)", border: "1px solid var(--border)", padding: 12, borderRadius: "var(--radius)", overflow: "auto" }}>
           {message}
         </pre>
       )}
@@ -182,16 +189,7 @@ export default function SystemPanel({ serial }: { serial: string }) {
           <Button onClick={() => void checkFastboot()}>Scan fastboot</Button>
           <Button
             variant="danger"
-            onClick={() => {
-              const phrase = window.prompt('Type UNLOCK to attempt bootloader unlock.\nThis ERASES all device data on most devices.');
-              if (phrase !== "UNLOCK") return;
-              void run(() =>
-                api("/api/system/fastboot/unlock", {
-                  method: "POST",
-                  body: JSON.stringify({ confirm: phrase }),
-                }),
-              );
-            }}
+            onClick={() => setUnlockOpen(true)}
           >
             Unlock bootloader
           </Button>
@@ -211,15 +209,7 @@ export default function SystemPanel({ serial }: { serial: string }) {
             const file = event.target.files?.[0];
             event.target.value = "";
             if (!file) return;
-            const phrase = window.prompt(`Type FLASH to write ${file.name} to ${partition}.\nA wrong image can brick the device.`);
-            if (phrase !== "FLASH") return;
-            const form = new FormData();
-            form.append("image", file);
-            form.append("partition", partition);
-            form.append("confirm", phrase);
-            void run(() =>
-              api("/api/system/fastboot/flash", { method: "POST", body: form }),
-            );
+            setFlashFile(file);
           }} />
           <Button variant="danger" onClick={() => flashInput.current?.click()}>
             Choose image...
@@ -231,16 +221,7 @@ export default function SystemPanel({ serial }: { serial: string }) {
           <Button
             variant="danger"
             disabled={!serial}
-            onClick={() => {
-              const phrase = window.prompt("Type ROOT to run `adb root`.\nOnly works on debuggable/userdebug builds.");
-              if (phrase !== "ROOT") return;
-              void run(() =>
-                api(`/api/system/root?serial=${encodeURIComponent(serial)}`, {
-                  method: "POST",
-                  body: JSON.stringify({ confirm: phrase }),
-                }),
-              );
-            }}
+            onClick={() => setRootOpen(true)}
           >
             adb root / restart daemon
           </Button>
@@ -255,14 +236,14 @@ export default function SystemPanel({ serial }: { serial: string }) {
       <Card title="Host tools">
         {tools ? (
           <div>
-            <KV k="adb" v={tools.adb ? <Badge color="#37c6a2">{tools.adb}</Badge> : <Badge color="#ff5d6c">not found</Badge>} />
-            <KV k="fastboot" v={tools.fastboot ? <Badge color="#37c6a2">{tools.fastboot}</Badge> : <Badge color="#f5b544">not found</Badge>} />
+            <KV k="adb" v={tools.adb ? <Badge color="green">{tools.adb}</Badge> : <Badge color="red">not found</Badge>} />
+            <KV k="fastboot" v={tools.fastboot ? <Badge color="green">{tools.fastboot}</Badge> : <Badge color="yellow">not found</Badge>} />
             <KV k="scrcpy" v={tools.scrcpy ?? "not found"} />
             <KV k="apktool" v={tools.apktool ?? "not found"} />
             <KV k="zipalign" v={tools.zipalign ?? "not found"} />
             <KV k="apksigner" v={tools.apksigner ?? "not found"} />
             <KV k="Shell" v={tools.allowShell ? "enabled" : "disabled"} />
-            <KV k="Dangerous ops" v={tools.allowDangerous ? <Badge color="#ff5d6c">enabled</Badge> : <Badge>disabled</Badge>} />
+            <KV k="Dangerous ops" v={tools.allowDangerous ? <Badge color="red">enabled</Badge> : <Badge>disabled</Badge>} />
           </div>
         ) : (
           <Empty>loading...</Empty>
@@ -272,6 +253,86 @@ export default function SystemPanel({ serial }: { serial: string }) {
           detected when present.
         </p>
       </Card>
+      {pendingReboot && (
+        <ConfirmDialog
+          title={`Reboot to ${pendingReboot}?`}
+          confirmLabel="Reboot"
+          onCancel={() => setPendingReboot(null)}
+          onConfirm={() => {
+            const mode = pendingReboot;
+            setPendingReboot(null);
+            void run(() =>
+              api(`/api/devices/${encodeURIComponent(serial)}/reboot`, {
+                method: "POST",
+                body: JSON.stringify({ mode }),
+              }),
+            );
+          }}
+        />
+      )}
+      {unlockOpen && (
+        <PromptDialog
+          title="Unlock bootloader?"
+          body="Type UNLOCK to attempt unlock. This erases all device data on most devices."
+          placeholder="Type UNLOCK to confirm"
+          confirmLabel="Unlock"
+          onCancel={() => setUnlockOpen(false)}
+          onConfirm={(phrase) => {
+            if (phrase !== "UNLOCK") {
+              setUnlockOpen(false);
+              return;
+            }
+            setUnlockOpen(false);
+            void run(() =>
+              api("/api/system/fastboot/unlock", {
+                method: "POST",
+                body: JSON.stringify({ confirm: phrase }),
+              }),
+            );
+          }}
+        />
+      )}
+      {rootOpen && (
+        <PromptDialog
+          title="Run adb root?"
+          body="Type ROOT to run adb root. Only works on debuggable builds."
+          placeholder="Type ROOT to confirm"
+          confirmLabel="Run"
+          onCancel={() => setRootOpen(false)}
+          onConfirm={(phrase) => {
+            if (phrase !== "ROOT") {
+              setRootOpen(false);
+              return;
+            }
+            setRootOpen(false);
+            void run(() =>
+              api(`/api/system/root?serial=${encodeURIComponent(serial)}`, {
+                method: "POST",
+                body: JSON.stringify({ confirm: phrase }),
+              }),
+            );
+          }}
+        />
+      )}
+      {flashFile && (
+        <PromptDialog
+          title={`Flash ${flashFile.name} to ${partition}?`}
+          body="Type FLASH to write. A wrong image can brick the device."
+          placeholder="Type FLASH to confirm"
+          confirmLabel="Flash"
+          onCancel={() => setFlashFile(null)}
+          onConfirm={(phrase) => {
+            const file = flashFile;
+            setFlashFile(null);
+            if (phrase !== "FLASH" || !file) return;
+            const form = new FormData();
+            form.append("image", file);
+            form.append("partition", partition);
+            form.append("confirm", phrase);
+            void run(() => api("/api/system/fastboot/flash", { method: "POST", body: form }));
+          }}
+        />
+      )}
     </div>
   );
 }

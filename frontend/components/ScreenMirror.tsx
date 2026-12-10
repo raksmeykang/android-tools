@@ -108,11 +108,12 @@ export default function ScreenMirror({ serial }: { serial: string }) {
       title="Screen"
       right={
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Badge color={live ? "#37c6a2" : "#8b93a7"}>{live ? `${fps} fps` : "stopped"}</Badge>
+          <Badge color={live ? "green" : undefined}>{live ? `${fps} fps` : "stopped"}</Badge>
           <select
             value={fps}
             onChange={(event) => setFps(event.target.value)}
-            style={{ background: "#0e1320", border: "1px solid var(--border)", borderRadius: 8, padding: "6px 8px" }}
+            aria-label="Frames per second"
+            style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "10px 12px", minHeight: 44, color: "var(--text)" }}
           >
             {["1", "2", "3", "5", "8", "10"].map((value) => (
               <option key={value} value={value}>
@@ -131,8 +132,8 @@ export default function ScreenMirror({ serial }: { serial: string }) {
         <div
           style={{
             border: "1px solid var(--border)",
-            borderRadius: 8,
-            background: "#070a11",
+            borderRadius: "var(--radius)",
+            background: "var(--panel)",
             minWidth: 240,
             minHeight: 320,
             display: "flex",

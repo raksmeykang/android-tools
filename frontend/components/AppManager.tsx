@@ -8,7 +8,16 @@ import {
   PackageDetail,
   PackageRow,
 } from "@/lib/api";
-import { Badge, Button, Card, Empty, ErrorBox, Field, KV } from "@/lib/ui";
+import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, KV } from "@/lib/ui";
+
+function Icon({ d, label }: { d: string; label: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+      <title>{label}</title>
+      <path d={d} fill="currentColor" />
+    </svg>
+  );
+}
 
 export default function AppManager({ serial }: { serial: string }) {
   const [rows, setRows] = useState<PackageRow[]>([]);
@@ -18,6 +27,7 @@ export default function AppManager({ serial }: { serial: string }) {
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<PackageDetail | null>(null);
   const [output, setOutput] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ title: string; body?: string; confirmLabel?: string; run: () => void } | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
@@ -121,7 +131,7 @@ export default function AppManager({ serial }: { serial: string }) {
 
         <ErrorBox error={error} onClose={() => setError(null)} />
         {output && (
-          <pre style={{ background: "#0e1320", padding: 10, borderRadius: 8, overflow: "auto", maxHeight: 120 }}>
+          <pre style={{ background: "var(--panel-2)", border: "1px solid var(--border)", padding: 12, borderRadius: "var(--radius)", overflow: "auto", maxHeight: 120 }}>
             {output}
           </pre>
         )}
@@ -148,12 +158,12 @@ export default function AppManager({ serial }: { serial: string }) {
                     </button>
                     {row.disabled && (
                       <span style={{ marginLeft: 6 }}>
-                        <Badge color="#ff5d6c">disabled</Badge>
+                        <Badge color="red">disabled</Badge>
                       </span>
                     )}
                   </td>
                   <td style={{ padding: "5px 4px" }}>
-                    <Badge color={row.system ? "#8b93a7" : "#37c6a2"}>
+                    <Badge color={row.system ? undefined : "green"}>
                       {row.system ? "system" : "user"}
                     </Badge>
                   </td>
@@ -173,13 +183,19 @@ export default function AppManager({ serial }: { serial: string }) {
                   </td>
                   <td style={{ padding: "5px 4px", whiteSpace: "nowrap", textAlign: "right" }}>
                     <Button variant="ghost" title="Launch" onClick={() => void action(() => api(`/api/packages/launch?${pkg(row.package)}`, { method: "POST" }))}>
-                      ▶
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Icon d="M4 2.5v11l9-5.5-9-5.5z" label="Launch" /> Launch
+                      </span>
                     </Button>
                     <Button variant="ghost" title="Force stop" onClick={() => void action(() => api(`/api/packages/stop?${pkg(row.package)}`, { method: "POST" }))}>
-                      ■
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Icon d="M3.5 3.5h9v9h-9z" label="Stop" /> Stop
+                      </span>
                     </Button>
                     <Button variant="ghost" title="Download APK" onClick={() => window.open(downloadUrl(`/api/packages/apk?${pkg(row.package)}`), "_blank")}>
-                      ⬇
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Icon d="M8 1.5v8.5M4.5 7l3.5 3.5L11.5 7M3 13.5h10" label="Download" /> APK
+                      </span>
                     </Button>
                     <Button
                       variant="ghost"
@@ -190,20 +206,26 @@ export default function AppManager({ serial }: { serial: string }) {
                         )
                       }
                     >
-                      {row.disabled ? "on" : "off"}
+                      {row.disabled ? "Enable" : "Disable"}
                     </Button>
                     <Button
                       variant="danger"
                       title="Uninstall"
                       onClick={() => {
-                        if (window.confirm(`Uninstall ${row.package}?`)) {
-                          void action(() =>
-                            api(`/api/packages/uninstall?${pkg(row.package)}`, { method: "POST" }),
-                          );
-                        }
+                        setConfirm({
+                          title: `Uninstall ${row.package}?`,
+                          body: "This removes the app and its data.",
+                          confirmLabel: "Uninstall",
+                          run: () =>
+                            void action(() =>
+                              api(`/api/packages/uninstall?${pkg(row.package)}`, { method: "POST" }),
+                            ),
+                        });
                       }}
                     >
-                      ✕
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Icon d="M4 4l8 8M12 4l-8 8" label="Uninstall" /> Uninstall
+                      </span>
                     </Button>
                   </td>
                 </tr>
@@ -227,30 +249,32 @@ export default function AppManager({ serial }: { serial: string }) {
             <KV k="Install times" v={detail.installTimes.join(", ") || "-"} />
           </div>
           <h4 style={{ marginTop: 12 }}>Granted permissions ({detail.permissions.filter((p) => p.granted).length})</h4>
-          <div style={{ maxHeight: 320, overflow: "auto", display: "flex", flexWrap: "wrap", gap: 4 }}>
-            {detail.permissions
-              .filter((permission) => permission.granted)
-              .map((permission) => (
-                <Badge key={permission.name} color="#37c6a2">
-                  {permission.name.replace("android.permission.", "")}
-                </Badge>
-              ))}
-          </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                {detail.permissions
+                  .filter((permission) => permission.granted)
+                  .map((permission) => (
+                    <Badge key={permission.name} color="green">
+                      {permission.name.replace("android.permission.", "")}
+                    </Badge>
+                  ))}
+              </div>
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <Button
               variant="danger"
               onClick={() => {
-                if (window.confirm(`Clear all data of ${detail.package}?`)) {
-                  void action(() => api(`/api/packages/clear?${pkg(detail.package)}`, { method: "POST" }));
-                }
+                setConfirm({
+                  title: `Clear all data of ${detail.package}?`,
+                  body: "This removes app data and cannot be undone.",
+                  confirmLabel: "Clear data",
+                  run: () => void action(() => api(`/api/packages/clear?${pkg(detail.package)}`, { method: "POST" })),
+                });
               }}
             >
               Clear data
             </Button>
             <Button
               onClick={() => {
-                const name = window.prompt("Save permissions to file name?", `${detail.package}-permissions.txt`);
-                if (!name) return;
+                const name = `${detail.package}-permissions.txt`;
                 const text = detail.permissions
                   .map((permission) => `${permission.granted ? "granted  " : "denied   "}${permission.name}`)
                   .join("\n");
@@ -266,6 +290,19 @@ export default function AppManager({ serial }: { serial: string }) {
             </Button>
           </div>
         </Card>
+      )}
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          body={confirm.body}
+          confirmLabel={confirm.confirmLabel}
+          onConfirm={() => {
+            const run = confirm.run;
+            setConfirm(null);
+            run();
+          }}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </div>
   );

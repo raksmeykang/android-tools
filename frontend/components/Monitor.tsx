@@ -81,17 +81,17 @@ export default function Monitor({ serial }: { serial: string }) {
       <ErrorBox error={error} onClose={() => setError(null)} />
 
       <Card title="CPU" right={<Badge>{metrics ? `${metrics.cpu.totalPct}%` : "-"}</Badge>}>
-        <Sparkline values={history.map((entry) => entry.cpu)} color="#6c8cff" />
+        <Sparkline values={history.map((entry) => entry.cpu)} color="var(--text)" />
         <div style={{ marginTop: 8, maxHeight: 260, overflow: "auto" }}>
           {metrics?.cpu.top.map((process) => (
-            <div key={`${process.pid}-${process.process}`} style={{ padding: "2px 0", fontSize: 12 }}>
+            <div key={`${process.pid}-${process.process}`} style={{ padding: "6px 0", fontSize: 13 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {process.process} <span style={{ color: "var(--muted)" }}>({process.pid})</span>
                 </span>
                 <span>{process.cpuPct}%</span>
               </div>
-              <Bar pct={process.cpuPct} color="#6c8cff" />
+              <Bar pct={process.cpuPct} />
             </div>
           ))}
           {!metrics && <Empty>collecting...</Empty>}
@@ -99,11 +99,11 @@ export default function Monitor({ serial }: { serial: string }) {
       </Card>
 
       <Card title="Memory" right={<Badge>{metrics ? `${metrics.memory.usedPct}%` : "-"}</Badge>}>
-        <Sparkline values={history.map((entry) => entry.mem)} color="#37c6a2" />
+        <Sparkline values={history.map((entry) => entry.mem)} color="var(--accent)" />
         {metrics && (
           <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-            <Bar pct={metrics.memory.usedPct} color="#37c6a2" />
-            <div style={{ color: "var(--muted)", fontSize: 12 }}>
+            <Bar pct={metrics.memory.usedPct} />
+            <div style={{ color: "var(--muted)", fontSize: 13 }}>
               {metrics.memory.usedMb} MB used of {metrics.memory.totalMb} MB ({metrics.memory.availableMb} MB available)
               {metrics.memory.swapTotalMb ? ` · swap ${metrics.memory.swapTotalMb} MB` : ""}
             </div>
@@ -116,12 +116,12 @@ export default function Monitor({ serial }: { serial: string }) {
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <strong style={{ fontSize: 22 }}>{metrics.battery.level ?? "?"}%</strong>
-              <Badge color={metrics.battery.usbPowered || metrics.battery.acPowered ? "#37c6a2" : "#8b93a7"}>
+              <Badge color={metrics.battery.usbPowered || metrics.battery.acPowered ? "green" : undefined}>
                 {statusText(metrics.battery.status)}
                 {metrics.battery.usbPowered ? " · usb" : metrics.battery.acPowered ? " · ac" : ""}
               </Badge>
             </div>
-            <Bar pct={metrics.battery.level ?? 0} color="#f5b544" />
+            <Bar pct={metrics.battery.level ?? 0} color="var(--warn)" />
             <div style={{ color: "var(--muted)", fontSize: 12 }}>
               {metrics.battery.temperatureC ?? "?"} °C · {metrics.battery.voltage ?? "?"} mV · health {metrics.battery.health ?? "?"}
             </div>
@@ -143,8 +143,8 @@ export default function Monitor({ serial }: { serial: string }) {
                   </span>
                   <span>{disk.usedPct}%</span>
                 </div>
-                <Bar pct={disk.usedPct} color={disk.usedPct > 90 ? "#ff5d6c" : "#6c8cff"} />
-                <div style={{ color: "var(--muted)", fontSize: 11 }}>
+                <Bar pct={disk.usedPct} color={disk.usedPct > 90 ? "var(--danger)" : "var(--accent)"} />
+                <div style={{ color: "var(--muted)", fontSize: 12 }}>
                   {(disk.usedKb / 1024 / 1024).toFixed(1)} GB used of {(disk.sizeKb / 1024 / 1024).toFixed(1)} GB
                 </div>
               </div>

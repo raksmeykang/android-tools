@@ -70,7 +70,7 @@ export default function Terminal({ serial }: { serial: string }) {
       title="Shell"
       right={
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Badge color={connected ? "#37c6a2" : "#8b93a7"}>{connected ? "connected" : "disconnected"}</Badge>
+          <Badge color={connected ? "green" : undefined}>{connected ? "connected" : "disconnected"}</Badge>
           <Button variant="ghost" onClick={connect} disabled={!serial}>
             Reconnect
           </Button>
@@ -83,10 +83,10 @@ export default function Terminal({ serial }: { serial: string }) {
       {hint && <div style={{ color: "var(--muted)", fontSize: 12, marginBottom: 8 }}>{hint}</div>}
       <pre
         style={{
-          background: "#070a11",
+          background: "var(--bg)",
           border: "1px solid var(--border)",
-          borderRadius: 8,
-          padding: 10,
+          borderRadius: "var(--radius)",
+          padding: 12,
           height: "calc(100vh - 380px)",
           overflow: "auto",
           margin: 0,
