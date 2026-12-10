@@ -46,7 +46,7 @@ def _which_tool(name: str, env_var: str) -> str | None:
 @dataclass(slots=True)
 class Settings:
     host: str = field(default_factory=lambda: os.environ.get("ATOOLS_HOST", "127.0.0.1"))
-    port: int = field(default_factory=lambda: int(os.environ.get("ATOOLS_PORT", "8765")))
+    port: int = field(default_factory=lambda: int(os.environ.get("ATOOLS_PORT", "8790")))
     token: str | None = field(default_factory=lambda: os.environ.get("ATOOLS_TOKEN") or None)
     adb_path: str | None = field(default_factory=lambda: _which_tool("adb", "ADB_PATH"))
     fastboot_path: str | None = field(

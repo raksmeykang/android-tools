@@ -46,7 +46,7 @@ Windows (PowerShell):
 .\scripts\dev.ps1
 ```
 
-Then open http://127.0.0.1:8765 - the API docs are at http://127.0.0.1:8765/docs.
+Then open http://127.0.0.1:8790 - the API docs are at http://127.0.0.1:8790/docs.
 
 Enable **USB debugging** on the phone (Settings -> Developer options) and accept
 the RSA fingerprint prompt.
@@ -67,7 +67,7 @@ Terminal 2 - frontend:
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:3000, proxies to the backend on :8765
+npm run dev        # http://localhost:3000, proxies to the backend on :8790
 ```
 
 ### Build the UI into the backend
@@ -76,14 +76,14 @@ npm run dev        # http://localhost:3000, proxies to the backend on :8765
 ./scripts/build-ui.sh          # or .\scripts\build-ui.ps1
 ```
 
-Then restart the backend; it serves `frontend/out` at http://127.0.0.1:8765.
+Then restart the backend; it serves `frontend/out` at http://127.0.0.1:8790.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `ATOOLS_HOST` | `127.0.0.1` | Bind address |
-| `ATOOLS_PORT` | `8765` | Port |
+| `ATOOLS_PORT` | `8790` | Port |
 | `ATOOLS_TOKEN` | unset | Shared secret required by API/WS clients |
 | `ADB_PATH` | auto | Explicit adb executable |
 | `FASTBOOT_PATH` | auto | Explicit fastboot executable |

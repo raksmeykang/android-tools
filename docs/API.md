@@ -1,6 +1,6 @@
 # API Reference
 
-Base URL: `http://127.0.0.1:8765`. All endpoints are under `/api`.
+Base URL: `http://127.0.0.1:8790`. All endpoints are under `/api`.
 
 - Auth (when `ATOOLS_TOKEN` is set): header `X-Auth-Token: <token>` for HTTP,
   `?token=<token>` for WebSockets and downloads.
@@ -88,15 +88,15 @@ Unauthorized WebSockets close with code `4401`.
 
 ```bash
 # list devices
-curl http://127.0.0.1:8765/api/devices
+curl http://127.0.0.1:8790/api/devices
 
 # install an APK
-curl -F file=@app.apk "http://127.0.0.1:8765/api/packages/install?grant_permissions=true"
+curl -F file=@app.apk "http://127.0.0.1:8790/api/packages/install?grant_permissions=true"
 
 # take a screenshot
-curl -o screen.png http://127.0.0.1:8765/api/devices/SERIAL/screenshot
+curl -o screen.png http://127.0.0.1:8790/api/devices/SERIAL/screenshot
 
 # tap at 540,1200
-curl -X POST http://127.0.0.1:8765/api/devices/SERIAL/input \
+curl -X POST http://127.0.0.1:8790/api/devices/SERIAL/input \
   -H 'Content-Type: application/json' -d '{"action":"tap","x":540,"y":1200}'
 ```

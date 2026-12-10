@@ -88,7 +88,7 @@ export type Metrics = {
   uptimeSec: number | null;
 };
 
-const DEFAULT_BACKEND = "http://127.0.0.1:8765";
+const DEFAULT_BACKEND = "http://127.0.0.1:8790";
 const TOKEN_KEY = "atools.token";
 
 export function getToken(): string {
@@ -106,10 +106,10 @@ export function apiBase(): string {
   const fromEnv = process.env.NEXT_PUBLIC_API_BASE;
   if (fromEnv) return fromEnv.replace(/\/$/, "");
   if (typeof window === "undefined") return DEFAULT_BACKEND;
-  // In `next dev` (port 3000) the backend lives on 8765. When the UI is
+  // In `next dev` (port 3000) the backend lives on 8790. When the UI is
   // served by the backend itself, requests are same-origin.
   if (window.location.port === "3000") {
-    return `${window.location.protocol}//${window.location.hostname}:8765`;
+    return `${window.location.protocol}//${window.location.hostname}:8790`;
   }
   return "";
 }
