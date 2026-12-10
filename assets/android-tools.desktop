@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Android Tools
+Comment=Android Tools backend on 8790. Health: http://127.0.0.1:8790 and http://127.0.0.1:8790/docs
+Exec=@@EXEC@@
+Path=@@PATH@@
+Terminal=true
+Categories=Development;Utility;
+StartupNotify=false

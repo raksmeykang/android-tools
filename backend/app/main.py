@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .errors import AdbError
-from .routers import devices, files, metrics, packages, streams, system
+from .routers import devices, files, metrics, packages, streams, system, update
 from .security import check_token
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -62,7 +62,7 @@ async def health() -> dict:
     }
 
 
-for module in (devices, packages, files, system, metrics, streams):
+for module in (devices, packages, files, system, metrics, streams, update):
     app.include_router(module.router)
 
 

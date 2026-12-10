@@ -90,13 +90,16 @@ backend/
       system.py           # device info, root, fastboot
       metrics.py          # performance monitor
       streams.py          # WebSockets: logcat, shell, screen
+      update.py           # self-update: check remote main, fast-forward apply
 frontend/
   app/page.tsx            # tab shell
   components/*.tsx        # one component per feature
+  components/UpdatePanel.tsx  # Software update card (Check for updates / Update buttons)
   lib/api.ts              # typed API client, WS URL builder
   lib/ui.tsx              # shared UI primitives
 docs/
-scripts/                  # dev.sh / dev.ps1 / build-ui.sh / build-ui.ps1
+assets/android-tools.desktop  # desktop entry template (@@EXEC@@/@@PATH@@)
+scripts/                  # dev.* / build-ui.* / install.sh / install.ps1 / install.bat
 ```
 
 ## 4. ADB layer
@@ -154,15 +157,32 @@ scripts/                  # dev.sh / dev.ps1 / build-ui.sh / build-ui.ps1
   browser coordinates to device resolution. This is intentionally simple and
   portable; for low latency the roadmap is embedding `scrcpy`.
 
-## 8. Cross-platform notes
+## 8. Cross-platform notes and packaging (shipped)
 
 - Same code paths on Linux and Windows; only process creation flags and tool
   discovery differ.
-- Scripts are provided in both bash and PowerShell.
+- Scripts are provided in bash, PowerShell, and cmd: `scripts/install.sh`,
+  `scripts/install.ps1`, `scripts/install.bat` (fresh-clone safe from
+  https://github.com/raksmeykang/android-tools/, idempotent venv +
+  `backend/requirements.txt` install + conditional npm build), plus `dev.*` /
+  `build-ui.*` for development.
+- Install verifies before launch (venv python must exist; warns when
+  `frontend/out/index.html` is missing) and never deploys blind; it launches
+  the backend on `127.0.0.1:8790` with health at `/` and `/docs`.
+- Linux launcher: generated `start-android-tools.sh` plus a desktop entry
+  installed from the `assets/android-tools.desktop` template (`@@EXEC@@` /
+  `@@PATH@@` substituted at install time). Windows: generated
+  `Start-AndroidTools.cmd` plus a Start Menu shortcut
+  (`Android Tools - Backend 8790.lnk`). Reruns overwrite deterministically;
+  shortcut steps are non-fatal with a manual-launch fallback. No secrets are
+  printed or stored.
 - Production: `npm run build` exports `frontend/out`, and the backend serves it;
   `python run.py` is the only process to run.
-- Optional packaging: PyInstaller onefile (`adb.exe` bundled) for Windows,
-  AppImage-style launcher or systemd user unit for Linux.
+- Self-update: `GET /api/update/check` (local HEAD vs remote `main`,
+  read-only) and `POST /api/update/apply` (`confirm="UPDATE"`, clean `main`
+  worktree, fast-forward `git fetch` + `merge --ff-only` only); the UI is the
+  System tab Software update card with Check for updates / Update buttons and
+  an `UPDATE` confirmation prompt.
 
 ## 9. Roadmap
 

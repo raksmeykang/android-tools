@@ -74,6 +74,27 @@ Dangerous endpoints need `ATOOLS_ALLOW_DANGEROUS=1` **and** the confirmation phr
 | --- | --- | --- |
 | GET | `/api/metrics` | Query `serial` - battery, memory, cpu, disk, load, uptime |
 
+## Update (self-update)
+
+Compares the local checkout against remote `main` on
+`https://github.com/raksmeykang/android-tools/` (fixed public URL, no
+credentials). Same auth rule as the other `/api` routes. The System tab
+Software update card calls these behind its Check for updates / Update buttons.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/update/check` | Read-only: `{localSha, remoteSha, upToDate, branch: "main", remoteUrl}`; `upToDate` is `null` when either SHA is unknown |
+| POST | `/api/update/apply` | Body `{confirm: "UPDATE"}`; fast-forwards to remote `main` via `git fetch` + `merge --ff-only` only. Refuses with 400 on phrase mismatch, 409 on dirty worktree / non-`main` branch / non-fast-forward, 502/504 on fetch/merge failure. Returns `{ok, oldSha, newSha, remoteSha, upToDate, branch, remoteUrl}` |
+
+```bash
+# check for updates
+curl http://127.0.0.1:8790/api/update/check
+
+# apply update (clean main worktree only)
+curl -X POST http://127.0.0.1:8790/api/update/apply \
+  -H 'Content-Type: application/json' -d '{"confirm":"UPDATE"}'
+```
+
 ## WebSockets
 
 | Path | Query | Messages |

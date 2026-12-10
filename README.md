@@ -32,7 +32,48 @@ Install platform-tools:
 The backend finds `adb` from `PATH`, `ADB_PATH`, `platform-tools/` next to the
 project, or standard Android SDK locations.
 
-## Quick start
+## Install
+
+One-command install from https://github.com/raksmeykang/android-tools/
+(fresh-clone safe, idempotent, stores no secrets):
+
+Linux:
+
+```bash
+./scripts/install.sh
+# options: --no-build --no-launch --no-shortcut
+# env: PYTHON, VENV, ATOOLS_HOST (default 127.0.0.1), ATOOLS_PORT (default 8790),
+#   SKIP_BUILD=1, NO_LAUNCH=1, SKIP_SHORTCUT=1
+```
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+# switches: -NoBuild -NoLaunch -NoShortcut
+```
+
+Windows (cmd):
+
+```cmd
+scripts\install.bat
+```
+
+What it does: creates/reuses `.venv`, installs `backend/requirements.txt`,
+builds the UI with npm when Node.js 20+ is present (skipped otherwise, the
+API still runs), verifies the venv plus `frontend/out/index.html` before
+launch, writes a launcher (`start-android-tools.sh` / `Start-AndroidTools.cmd`)
+and a desktop/Start Menu entry from `assets/android-tools.desktop`, then starts
+the backend on `127.0.0.1:8790`. Health: `http://127.0.0.1:8790` and
+`http://127.0.0.1:8790/docs`. When `backend/requirements.txt` is missing next
+to the script, it clones https://github.com/raksmeykang/android-tools/.
+
+Self-update: open the System tab → Software update card → Check for updates,
+then the Update button (type `UPDATE` to confirm). Check compares local HEAD
+with remote `main` on https://github.com/raksmeykang/android-tools/; Update
+fast-forwards only on a clean `main` worktree.
+
+## Quick start (development)
 
 Linux:
 
@@ -109,7 +150,8 @@ The server binds to localhost by default. If you expose it on a network, set
 backend/    FastAPI app (adb/fastboot wrappers, routers)
 frontend/   Next.js UI
 docs/       DESIGN.md (architecture), API.md (endpoint reference)
-scripts/    dev / build scripts for bash and PowerShell
+scripts/    dev / build / install scripts for bash, PowerShell, and cmd
+          (install.sh, install.ps1, install.bat)
 ```
 
 ## More

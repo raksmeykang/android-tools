@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiBase, DeviceInfo, errorText, getToken } from "@/lib/api";
 import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, KV, PromptDialog } from "@/lib/ui";
+import UpdatePanel from "@/components/UpdatePanel";
 
 type Tools = {
   adb: string | null;
@@ -232,6 +233,8 @@ export default function SystemPanel({ serial }: { serial: string }) {
           devices and may void the warranty.
         </p>
       </Card>
+
+      <UpdatePanel />
 
       <Card title="Host tools">
         {tools ? (

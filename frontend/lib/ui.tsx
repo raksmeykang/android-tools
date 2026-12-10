@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { isTouchDevice } from "@/lib/is-touch";
 
 export function Button({
   children,
@@ -344,11 +345,15 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const [touch, setTouch] = React.useState(false);
+  React.useEffect(() => {
+    setTouch(isTouchDevice());
+  }, []);
   return (
     <>
       <style>{`
         .atools-dialog__backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 60%, transparent); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-        .atools-dialog { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; max-width: 420px; width: 100%; color: var(--text); }
+        .atools-dialog { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; max-width: min(calc(100vw - 32px), 420px); width: 100%; color: var(--text); }
         .atools-dialog__actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
       `}</style>
       <div className="atools-dialog__backdrop" role="presentation" onClick={onCancel}>
@@ -357,7 +362,7 @@ export function ConfirmDialog({
           {body && <p style={{ margin: "0 0 8px", color: "var(--muted)" }}>{body}</p>}
           <div className="atools-dialog__actions">
             <button className="atools-btn atools-btn--default" onClick={onCancel}>Cancel</button>
-            <button className="atools-btn atools-btn--primary" onClick={onConfirm} autoFocus>{confirmLabel}</button>
+            <button className="atools-btn atools-btn--primary" onClick={onConfirm} autoFocus={!touch}>{confirmLabel}</button>
           </div>
         </div>
       </div>
@@ -381,13 +386,23 @@ export function PromptDialog({
   onCancel: () => void;
 }) {
   const [value, setValue] = React.useState("");
+  const [touch, setTouch] = React.useState(false);
+  React.useEffect(() => {
+    setTouch(isTouchDevice());
+  }, []);
   return (
+    <>
+      <style>{`
+        .atools-dialog__backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 60%, transparent); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+        .atools-dialog { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; max-width: min(calc(100vw - 32px), 420px); width: 100%; color: var(--text); }
+        .atools-dialog__actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+      `}</style>
     <div className="atools-dialog__backdrop" role="presentation" onClick={onCancel}>
       <div className="atools-dialog" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h3 style={{ margin: "0 0 8px" }}>{title}</h3>
         {body && <p style={{ margin: "0 0 8px", color: "var(--muted)" }}>{body}</p>}
         <input
-          autoFocus
+          autoFocus={!touch}
           value={value}
           placeholder={placeholder}
           onChange={(e) => setValue(e.target.value)}
@@ -400,5 +415,6 @@ export function PromptDialog({
         </div>
       </div>
     </div>
+    </>
   );
 }
